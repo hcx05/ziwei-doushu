@@ -79,7 +79,9 @@ npx tsx scripts/backtest/blind.ts summary
    - `rules/*.json`
    - `years` 工具
    - `SKILL.md` 的應期寫法
-3. **驗收**：`valid` 上真盤勝過錯時辰盤的差距要比現行版本大，且 z ≥ 2，才採用。否則撤回，並記為失敗嘗試。
+3. **驗收**：`valid` 上真盤勝過錯時辰盤的差距要比現行版本大，且 z ≥ 2，才暫時採用到 `rules/*.json`。否則撤回，並記為失敗嘗試。
+   - **要改到使用者看得到的地方**（`years` 排序、`SKILL.md` 寫法），還得在 `sealed` 組重現（差 > 0 且 z ≥ 2）。
+   - `sealed` 不重現就退回。第 5 輪已發生一次：死亡規則 v1、v2 過了 train、valid，但 sealed 沒有重現。
 4. **記錄**：寫進 `LOG.md`。每 5 輪報一次 `sealed` 成績。
 5. 跑 `npm test`，提交並推送。
 

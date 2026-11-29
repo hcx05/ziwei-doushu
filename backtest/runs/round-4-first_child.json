@@ -1,0 +1,111 @@
+{
+ "round": 4,
+ "event": "first_child",
+ "real": {
+  "n": 4,
+  "hits": 1
+ },
+ "control": {
+  "n": 4,
+  "hits": 1
+ },
+ "chance": 0.25,
+ "detail": [
+  {
+   "q": 1,
+   "id": "Q250136",
+   "control": false,
+   "truth": 1972,
+   "candidates": [
+    1969,
+    1963,
+    1973
+   ],
+   "hit": false
+  },
+  {
+   "q": 2,
+   "id": "Q22750",
+   "control": true,
+   "truth": 1944,
+   "candidates": [
+    1953,
+    1951,
+    1952
+   ],
+   "hit": false
+  },
+  {
+   "q": 3,
+   "id": "Q715184",
+   "control": true,
+   "truth": 1907,
+   "candidates": [
+    1904,
+    1903,
+    1906
+   ],
+   "hit": false
+  },
+  {
+   "q": 4,
+   "id": "Q779953",
+   "control": false,
+   "truth": 1935,
+   "candidates": [
+    1945,
+    1942,
+    1935
+   ],
+   "hit": true
+  },
+  {
+   "q": 5,
+   "id": "Q127539",
+   "control": false,
+   "truth": 1879,
+   "candidates": [
+    1873,
+    1870,
+    1875
+   ],
+   "hit": false
+  },
+  {
+   "q": 6,
+   "id": "Q3849004",
+   "control": false,
+   "truth": 1914,
+   "candidates": [
+    1918,
+    1916,
+    1912
+   ],
+   "hit": false
+  },
+  {
+   "q": 7,
+   "id": "Q3515115",
+   "control": true,
+   "truth": 1883,
+   "candidates": [
+    1887,
+    1888,
+    1886
+   ],
+   "hit": false
+  },
+  {
+   "q": 8,
+   "id": "Q3559511",
+   "control": true,
+   "truth": 1948,
+   "candidates": [
+    1956,
+    1946,
+    1948
+   ],
+   "hit": true
+  }
+ ]
+}

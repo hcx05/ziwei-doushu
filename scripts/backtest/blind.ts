@@ -45,9 +45,22 @@ function shiftedTime(time: string, k: number): string {
   return `${String((((hh + 2 * k) % 24) + 24) % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+/** 前幾回出過的個案（第 5 回起不再重複出題） */
+function usedIds(round: number, event: string): Set<string> {
+  const used = new Set<string>();
+  if (round < 5 || !existsSync('backtest/runs')) return used;
+  for (const f of readdirSync('backtest/runs')) {
+    const m = f.match(/^round-(\d+)-(.+)\.json$/);
+    if (!m || Number(m[1]) >= round || m[2] !== event) continue;
+    for (const d of JSON.parse(readFileSync(`backtest/runs/${f}`, 'utf8')).detail) used.add(d.id);
+  }
+  return used;
+}
+
 function pick(round: number, event: string, n: number) {
+  const used = usedIds(round, event);
   return loadCases()
-    .filter(c => c.split === 'valid' && c.events[event])
+    .filter(c => c.split === 'valid' && c.events[event] && !used.has(c.id))
     .sort((a, b) => h(`${round}:${a.id}`).localeCompare(h(`${round}:${b.id}`)))
     .slice(0, n);
 }
