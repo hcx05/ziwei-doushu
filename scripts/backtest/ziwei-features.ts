@@ -13,6 +13,21 @@ import type { SiHua, ZiweiChart } from '../../lib/systems/ziwei/types';
 
 const SIHUA: SiHua[] = ['祿', '權', '科', '忌'];
 
+/**
+ * 小限（《全書》卷二〈安小限訣〉）：寅午戌人起辰宮，申子辰人自戌宮，巳酉丑人起未宮，亥卯未人起丑宮；
+ * 不論陰陽，男順數、女逆數，一歲一宮。回傳該年（虛歲）小限所在地支（0=子）。
+ */
+export function xiaoXianBranch(chart: ZiweiChart, year: number): number {
+  const yb = chart.lunarInfo.yearBranch;
+  const start = [10, 7, 4, 1][yb % 4]; // 申子辰→戌、巳酉丑→未、寅午戌→辰、亥卯未→丑（按 yb%4：子0 丑1 寅2 卯3）
+  const age = year - chart.lunarInfo.lunarYear + 1;
+  const step = chart.birthInfo.gender === 'male' ? age - 1 : -(age - 1);
+  return (((start + step) % 12) + 12) % 12;
+}
+
+/** ZIWEI_XIAOXIAN=1 時加入小限層特徵（另存快取，避免影響既有規則的通配比對） */
+const WITH_XIAOXIAN = process.env.ZIWEI_XIAOXIAN === '1';
+
 export type Features = Record<string, number>;
 
 export function yearFeatures(chart: ZiweiChart, year: number, palaces: string[]): Features {
@@ -30,6 +45,8 @@ export function yearFeatures(chart: ZiweiChart, year: number, palaces: string[])
     const natalP = chart.palaces.find(p => p.name === palace);
     if (natalP) targets.push({ layer: '本命', branch: natalP.branch });
     for (const l of ctx.layers) targets.push({ layer: l.label, branch: branchOfLayerPalace(l.mingBranch, palace) });
+    const xx = WITH_XIAOXIAN ? xiaoXianBranch(chart, year) : undefined;
+    if (xx !== undefined) targets.push({ layer: '小限', branch: branchOfLayerPalace(xx, palace) });
     for (const [src, t] of sources) {
       if (!t) continue;
       for (const h of SIHUA) {
@@ -45,6 +62,7 @@ export function yearFeatures(chart: ZiweiChart, year: number, palaces: string[])
     if (natalP && ctx.liuNianBranch === natalP.branch) add(`流年命宮在本命${palace}`);
     if (ctx.daXianBranch !== undefined && ctx.liuNianBranch === branchOfLayerPalace(ctx.daXianBranch, palace)) add(`流年命宮在大限${palace}`);
     if (natalP && ctx.daXianBranch === natalP.branch) add(`大限命宮在本命${palace}`);
+    if (natalP && xx !== undefined && xx === natalP.branch) add(`小限命宮在本命${palace}`);
     // 流年地支沖目標宮（太歲沖）
     if (natalP && (ctx.liuNianBranch + 6) % 12 === natalP.branch) add(`流年太歲沖本命${palace}`);
   }
