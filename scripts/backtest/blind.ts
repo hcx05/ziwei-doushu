@@ -1,0 +1,91 @@
+/**
+ * Subagent 盲測：讓模型照 ziwei-doushu skill 推應期，再自動對答案。
+ *
+ *   npx tsx scripts/backtest/blind.ts make  --round 3 --event first_child --n 6   → 印出題目（不含姓名、不含答案）
+ *   npx tsx scripts/backtest/blind.ts grade --round 3 --answers 答案.json          → 對答案、寫 backtest/runs/round-3.json
+ *
+ * 題目只給出生資料與一個 12 年窗口（真實年份在窗口中的位置以雜湊固定、看不出來），
+ * 請模型挑最可能的三年。亂猜命中率 3/12 = 25%。
+ * 安慰劑對照：約一半題目暗中把出生時刻平移 2k 小時（錯時辰盤），模型不知道哪些題被換過。
+ * 真時辰題的命中率要明顯高於錯時辰題，才算盤本身有用；兩者一樣高，代表命中來自年齡常識等盤外線索。
+ * 只從 valid 組抽題；train 組留給確定性回測挑規則，sealed 組只做定期報告。
+ * answers.json 格式：{ "題號": [年, 年, 年], ... }
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { eventLunarYear, loadCases, windowFor, WINDOW } from './ziwei-backtest';
+
+const EVENT_TEXT: Record<string, string> = {
+  first_child: '有了第一個孩子（第一個孩子出生）',
+  first_marriage: '第一次結婚',
+  death: '過世',
+};
+
+const h = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/** 0 為真時辰；1–11 為平移 2k 小時的錯時辰 */
+function shiftOf(round: number, id: string): number {
+  const x = parseInt(h(`shift:${round}:${id}`).slice(0, 8), 16);
+  return x % 2 === 0 ? 0 : 1 + (x >> 1) % 11;
+}
+
+function shiftedTime(time: string, k: number): string {
+  const [hh, mm] = time.split(':').map(Number);
+  return `${String((hh + 2 * k) % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function pick(round: number, event: string, n: number) {
+  return loadCases()
+    .filter(c => c.split === 'valid' && c.events[event])
+    .sort((a, b) => h(`${round}:${a.id}`).localeCompare(h(`${round}:${b.id}`)))
+    .slice(0, n);
+}
+
+function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const arg = (k: string) => { const i = rest.indexOf(`--${k}`); return i >= 0 ? rest[i + 1] : undefined; };
+  const round = Number(arg('round') ?? 1);
+  const event = arg('event') ?? 'first_child';
+  const n = Number(arg('n') ?? 6);
+  const cases = pick(round, event, n);
+  if (cmd === 'summary') {
+    // 累計各輪：真時辰題 vs 錯時辰對照題的命中率（附 95% 區間，常態近似）
+    const files = existsSync('backtest/runs') ? readdirSync('backtest/runs').filter(f => f.endsWith('.json')) : [];
+    const acc: Record<string, { rn: number; rh: number; cn: number; ch: number; rounds: number }> = {};
+    for (const f of files) {
+      const r = JSON.parse(readFileSync(`backtest/runs/${f}`, 'utf8'));
+      const a = (acc[r.event] ??= { rn: 0, rh: 0, cn: 0, ch: 0, rounds: 0 });
+      a.rn += r.real.n; a.rh += r.real.hits; a.cn += r.control.n; a.ch += r.control.hits; a.rounds++;
+    }
+    const ci = (k: number, n: number) => { const p = k / n; const e = 1.96 * Math.sqrt(p * (1 - p) / n); return `${(p * 100).toFixed(0)}%（${Math.max(0, (p - e) * 100).toFixed(0)}–${Math.min(100, (p + e) * 100).toFixed(0)}%）`; };
+    for (const [ev, a] of Object.entries(acc)) {
+      console.log(`${ev}：${a.rounds} 輪；真時辰 ${a.rh}/${a.rn} = ${a.rn ? ci(a.rh, a.rn) : '—'}；錯時辰對照 ${a.ch}/${a.cn} = ${a.cn ? ci(a.ch, a.cn) : '—'}；亂猜 25%`);
+    }
+    return;
+  }
+  if (cmd === 'make') {
+    cases.forEach((c, i) => {
+      const truth = eventLunarYear(c.events[event]!);
+      const ys = windowFor(c, event, truth);
+      const off = c.utc_offset >= 0 ? `+${c.utc_offset}` : String(c.utc_offset);
+      console.log(`### 題 ${i + 1}`);
+      console.log(`出生：公曆 ${c.date} ${shiftedTime(c.time, shiftOf(round, c.id))}（UTC${off}，出生地經度 ${c.lon}），${c.gender}。`);
+      console.log(`已知：此人在 ${ys[0]}–${ys[WINDOW - 1]} 年（農曆年）之間的某一年${EVENT_TEXT[event]}。\n`);
+    });
+  } else if (cmd === 'grade') {
+    const answers: Record<string, number[]> = JSON.parse(readFileSync(arg('answers')!, 'utf8'));
+    const detail = cases.map((c, i) => {
+      const truth = eventLunarYear(c.events[event]!);
+      const cand = (answers[String(i + 1)] ?? []).slice(0, 3);
+      return { q: i + 1, id: c.id, control: shiftOf(round, c.id) !== 0, truth, candidates: cand, hit: cand.includes(truth) };
+    });
+    const real = detail.filter(d => !d.control), ctrl = detail.filter(d => d.control);
+    const hit = real.filter(d => d.hit).length, ctrlHit = ctrl.filter(d => d.hit).length;
+    const out = { round, event, real: { n: real.length, hits: hit }, control: { n: ctrl.length, hits: ctrlHit }, chance: 3 / WINDOW, detail };
+    if (!existsSync('backtest/runs')) mkdirSync('backtest/runs', { recursive: true });
+    writeFileSync(`backtest/runs/round-${round}-${event}.json`, JSON.stringify(out, null, 1));
+    console.log(`第 ${round} 輪 ${event}：真時辰題命中 ${hit}/${real.length}，錯時辰對照題命中 ${ctrlHit}/${ctrl.length}（亂猜 25%）`);
+    for (const d of detail) console.log(`  題 ${d.q}${d.control ? '（對照）' : ''}：真實 ${d.truth}，候選 ${d.candidates.join('、') || '（無）'} ${d.hit ? '✓' : '✗'}`);
+  }
+}
+main();

@@ -1,0 +1,64 @@
+/**
+ * 紫微應期回測：逐年特徵。
+ *
+ * 每一年取一組「規則事實」當特徵（全部由排盤引擎確定性算出，不含判斷）：
+ *   - 四化引動：來源（流年／大限／生年）× 四化（祿權科忌）× 落在哪一層（本命／大限／流年）的目標宮，
+ *     關係是「入」（落在該宮）或「沖」（化忌落在對宮）。
+ *     生年四化對本命宮終身不變，不算特徵（對每一年都一樣，不能分辨年份）。
+ *   - 宮位疊併：流年命宮落在本命或大限的目標宮；大限命宮落在本命目標宮。
+ * 特徵名例：「流年忌入大限疾厄」「流年命宮在本命疾厄」。
+ */
+import { branchOfLayerPalace, branchOfStar, natalTransforms, yearContext, type YearContext } from '../../lib/systems/ziwei/layers';
+import type { SiHua, ZiweiChart } from '../../lib/systems/ziwei/types';
+
+const SIHUA: SiHua[] = ['祿', '權', '科', '忌'];
+
+export type Features = Record<string, number>;
+
+export function yearFeatures(chart: ZiweiChart, year: number, palaces: string[]): Features {
+  const ctx: YearContext = yearContext(chart, year);
+  const f: Features = {};
+  const add = (k: string) => { f[k] = (f[k] ?? 0) + 1; };
+  const natal = natalTransforms(chart);
+  const sources: [string, Record<SiHua, string> | undefined][] = [
+    ['流年', ctx.liuNian.transforms],
+    ['大限', ctx.daXianSiHua?.transforms],
+    ['生年', natal],
+  ];
+  for (const palace of palaces) {
+    const targets: { layer: string; branch: number }[] = [];
+    const natalP = chart.palaces.find(p => p.name === palace);
+    if (natalP) targets.push({ layer: '本命', branch: natalP.branch });
+    for (const l of ctx.layers) targets.push({ layer: l.label, branch: branchOfLayerPalace(l.mingBranch, palace) });
+    for (const [src, t] of sources) {
+      if (!t) continue;
+      for (const h of SIHUA) {
+        const b = branchOfStar(chart, t[h]);
+        if (b === undefined) continue;
+        for (const tg of targets) {
+          if (src === '生年' && tg.layer === '本命') continue;
+          if (b === tg.branch) add(`${src}${h}入${tg.layer}${palace}`);
+          else if (h === '忌' && (b + 6) % 12 === tg.branch) add(`${src}忌沖${tg.layer}${palace}`);
+        }
+      }
+    }
+    if (natalP && ctx.liuNianBranch === natalP.branch) add(`流年命宮在本命${palace}`);
+    if (ctx.daXianBranch !== undefined && ctx.liuNianBranch === branchOfLayerPalace(ctx.daXianBranch, palace)) add(`流年命宮在大限${palace}`);
+    if (natalP && ctx.daXianBranch === natalP.branch) add(`大限命宮在本命${palace}`);
+    // 流年地支沖目標宮（太歲沖）
+    if (natalP && (ctx.liuNianBranch + 6) % 12 === natalP.branch) add(`流年太歲沖本命${palace}`);
+  }
+  return f;
+}
+
+/** 權重表：鍵是特徵名，或含 * 的通配（例「*忌*疾厄」）。同一特徵符合多個鍵時權重相加。 */
+export function makeScorer(weights: Record<string, number>): (f: Features) => number {
+  const rules = Object.entries(weights).map(([k, w]) => ({ re: new RegExp('^' + k.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'), w }));
+  const memo = new Map<string, number>();
+  const wOf = (k: string) => {
+    let w = memo.get(k);
+    if (w === undefined) { w = rules.reduce((s, r) => s + (r.re.test(k) ? r.w : 0), 0); memo.set(k, w); }
+    return w;
+  };
+  return f => Object.entries(f).reduce((s, [k, v]) => s + wOf(k) * v, 0);
+}
