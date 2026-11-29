@@ -1,0 +1,111 @@
+{
+ "round": 7,
+ "event": "first_marriage",
+ "real": {
+  "n": 4,
+  "hits": 1
+ },
+ "control": {
+  "n": 4,
+  "hits": 1
+ },
+ "chance": 0.25,
+ "detail": [
+  {
+   "q": 1,
+   "id": "Q208230",
+   "control": true,
+   "truth": 1845,
+   "candidates": [
+    1846,
+    1847,
+    1840
+   ],
+   "hit": false
+  },
+  {
+   "q": 2,
+   "id": "Q765479",
+   "control": true,
+   "truth": 1903,
+   "candidates": [
+    1902,
+    1898,
+    1899
+   ],
+   "hit": false
+  },
+  {
+   "q": 3,
+   "id": "Q975562",
+   "control": true,
+   "truth": 1833,
+   "candidates": [
+    1832,
+    1834,
+    1833
+   ],
+   "hit": true
+  },
+  {
+   "q": 4,
+   "id": "Q22750",
+   "control": false,
+   "truth": 1943,
+   "candidates": [
+    1952,
+    1948,
+    1953
+   ],
+   "hit": false
+  },
+  {
+   "q": 5,
+   "id": "Q919914",
+   "control": false,
+   "truth": 1900,
+   "candidates": [
+    1904,
+    1897,
+    1898
+   ],
+   "hit": false
+  },
+  {
+   "q": 6,
+   "id": "Q1873382",
+   "control": false,
+   "truth": 1934,
+   "candidates": [
+    1936,
+    1930,
+    1929
+   ],
+   "hit": false
+  },
+  {
+   "q": 7,
+   "id": "Q535",
+   "control": false,
+   "truth": 1822,
+   "candidates": [
+    1832,
+    1822,
+    1829
+   ],
+   "hit": true
+  },
+  {
+   "q": 8,
+   "id": "Q3849004",
+   "control": true,
+   "truth": 1913,
+   "candidates": [
+    1906,
+    1911,
+    1902
+   ],
+   "hit": false
+  }
+ ]
+}
