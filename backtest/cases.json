@@ -3859,10 +3859,15 @@
 "place": "NOGENT/MARNE",
 "gender": "男",
 "events": {
-"death": "1962-10-31",
-"first_child": "1919-04-09"
+"death": "1962-10-31"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_child": {
+"date": "1919-04-09",
+"why": "另有子女出生日只到年／月級（1915），可能更早"
+}
+}
 },
 {
 "id": "Q1342375",
@@ -13255,10 +13260,15 @@
 "place": "PARIS",
 "gender": "男",
 "events": {
-"death": "1996-10-12",
-"first_child": "1931-06-22"
+"death": "1996-10-12"
 },
-"split": "valid"
+"split": "valid",
+"dropped": {
+"first_child": {
+"date": "1931-06-22",
+"why": "另有子女沒有出生日"
+}
+}
 },
 {
 "id": "Q22210965",
@@ -14035,10 +14045,15 @@
 "place": "AUBAGNE",
 "gender": "男",
 "events": {
-"death": "1974-04-18",
-"first_child": "1933-09-10"
+"death": "1974-04-18"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_child": {
+"date": "1933-09-10",
+"why": "另有子女出生日只到年／月級（1930），可能更早"
+}
+}
 },
 {
 "id": "Q2368918",
@@ -20541,10 +20556,15 @@
 "place": "LYON",
 "gender": "男",
 "events": {
-"death": "1922-01-22",
-"first_child": "1866-06-28"
+"death": "1922-01-22"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_child": {
+"date": "1866-06-28",
+"why": "另有子女出生日只到年／月級（1863），可能更早"
+}
+}
 },
 {
 "id": "Q3108142",
@@ -20625,10 +20645,15 @@
 "place": "CASTELLAMARE DU",
 "gender": "男",
 "events": {
-"death": "1896-11-29",
-"first_child": "1858-07-23"
+"death": "1896-11-29"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_child": {
+"date": "1858-07-23",
+"why": "另有子女出生日只到年／月級（1856），可能更早"
+}
+}
 },
 {
 "id": "Q3119284",
@@ -21431,10 +21456,14 @@
 "lat": 48.5,
 "place": "MANNHEIM",
 "gender": "男",
-"events": {
-"first_child": "1858-10-08"
-},
-"split": "valid"
+"events": {},
+"split": "valid",
+"dropped": {
+"first_child": {
+"date": "1858-10-08",
+"why": "另有子女出生日只到年／月級（1856），可能更早"
+}
+}
 },
 {
 "id": "Q315072",
@@ -30721,10 +30750,15 @@
 "place": "MAINZ",
 "gender": "男",
 "events": {
-"death": "1921-02-24",
-"first_child": "1892-08-05"
+"death": "1921-02-24"
 },
-"split": "valid"
+"split": "valid",
+"dropped": {
+"first_child": {
+"date": "1892-08-05",
+"why": "另有子女出生日只到年／月級（1889），可能更早"
+}
+}
 },
 {
 "id": "Q40558119",
@@ -32739,10 +32773,15 @@
 "place": "PARIS",
 "gender": "男",
 "events": {
-"death": "1921-06-05",
-"first_child": "1903-11-30"
+"death": "1921-06-05"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_child": {
+"date": "1903-11-30",
+"why": "另有子女沒有出生日"
+}
+}
 },
 {
 "id": "Q494779",
@@ -35479,10 +35518,15 @@
 "place": "CARPANETO PIACE",
 "gender": "男",
 "events": {
-"death": "1989-12-05",
-"first_child": "1934-08-26"
+"death": "1989-12-05"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_child": {
+"date": "1934-08-26",
+"why": "另有子女沒有出生日"
+}
+}
 },
 {
 "id": "Q560404",
@@ -37027,10 +37071,15 @@
 "place": "NIMES",
 "gender": "男",
 "events": {
-"death": "1908-06-10",
-"first_child": "1866-06-05"
+"death": "1908-06-10"
 },
-"split": "sealed"
+"split": "sealed",
+"dropped": {
+"first_child": {
+"date": "1866-06-05",
+"why": "另有子女沒有出生日"
+}
+}
 },
 {
 "id": "Q60723",
@@ -41179,10 +41228,15 @@
 "place": "PFORZHEIM",
 "gender": "男",
 "events": {
-"death": "1957-08-05",
-"first_child": "1913-06-05"
+"death": "1957-08-05"
 },
-"split": "valid"
+"split": "valid",
+"dropped": {
+"first_child": {
+"date": "1913-06-05",
+"why": "另有子女沒有出生日"
+}
+}
 },
 {
 "id": "Q766431",
@@ -41777,10 +41831,15 @@
 "place": "NANCY",
 "gender": "男",
 "events": {
-"death": "1912-07-17",
-"first_child": "1893-06-01"
+"death": "1912-07-17"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_child": {
+"date": "1893-06-01",
+"why": "另有子女出生日只到年／月級（1887），可能更早"
+}
+}
 },
 {
 "id": "Q81082",
@@ -41794,10 +41853,15 @@
 "place": "NANCY",
 "gender": "男",
 "events": {
-"death": "1912-07-17",
-"first_child": "1893-06-01"
+"death": "1912-07-17"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_child": {
+"date": "1893-06-01",
+"why": "另有子女出生日只到年／月級（1887），可能更早"
+}
+}
 },
 {
 "id": "Q81518",
@@ -42119,10 +42183,15 @@
 "place": "SOREZE",
 "gender": "男",
 "events": {
-"death": "1988-11-11",
-"first_child": "1937-03-25"
+"death": "1988-11-11"
 },
-"split": "valid"
+"split": "valid",
+"dropped": {
+"first_child": {
+"date": "1937-03-25",
+"why": "另有子女沒有出生日"
+}
+}
 },
 {
 "id": "Q84890",
@@ -43347,10 +43416,15 @@
 "gender": "男",
 "events": {
 "death": "1955-04-18",
-"first_child": "1904-05-14",
 "first_marriage": "1903-01-16"
 },
-"split": "sealed"
+"split": "sealed",
+"dropped": {
+"first_child": {
+"date": "1904-05-14",
+"why": "另有子女出生日只到年／月級（1902），可能更早"
+}
+}
 },
 {
 "id": "Q938382",
@@ -44038,10 +44112,14 @@
 "lat": 52.3667,
 "place": "AMSTERDAM",
 "gender": "男",
-"events": {
-"first_child": "1851-01-18"
-},
-"split": "valid"
+"events": {},
+"split": "valid",
+"dropped": {
+"first_child": {
+"date": "1851-01-18",
+"why": "另有子女沒有出生日"
+}
+}
 },
 {
 "id": "Q959114",
@@ -44315,10 +44393,15 @@
 "place": "BREST",
 "gender": "男",
 "events": {
-"death": "1992-01-13",
-"first_child": "1948-01-17"
+"death": "1992-01-13"
 },
-"split": "valid"
+"split": "valid",
+"dropped": {
+"first_child": {
+"date": "1948-01-17",
+"why": "另有子女沒有出生日"
+}
+}
 },
 {
 "id": "Q96620133",
