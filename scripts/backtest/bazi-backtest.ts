@@ -7,7 +7,7 @@
  *
  * 與紫微版的差別：
  * - 流年以立春換年（八字 skill 的口徑），真實年份也按立春標。
- * - 引擎只支援 1901 年以後出生，只取這些個案。
+ * - 引擎只支援 1901 年以後出生，預設只取這些個案；設 BAZI_ALL_YEARS=1 則全取（引擎 allowAnyYear，回測專用）。
  * - 對照盤改成**錯日期盤**：同一人出生日期平移 ±3 到 ±28 天（時刻不變）。
  *   八字的錯時辰盤只換時柱，日柱、大運不變，多數規則會自己抵消，當不了對照。
  *   平移幾週，年齡與年柱大致不變，日柱、月柱、大運會換。
@@ -16,6 +16,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { computeBazi } from '../../lib/systems/bazi/engine';
+import { HIDDEN_STEMS, shiShen } from '../../lib/systems/bazi/constants';
 import { jieqiEvents } from '../../lib/systems/qimen/engine';
 import { parseBirthArgs } from '../skill/common';
 import { evaluateWith, fmt, loadCases, windowFor, type Case, type CacheRow } from './ziwei-backtest';
@@ -43,7 +44,7 @@ function baziFor(c: Case, shift: number, year: number) {
   return computeBazi({
     year: Number(form.year), month: Number(form.month), day: Number(form.day),
     clock: { hour: Number(form.clockHour), minute: Number(form.clockMinute) },
-    longitude: form.longitude, gender: form.gender, liunianYear: year,
+    longitude: form.longitude, gender: form.gender, liunianYear: year, allowAnyYear: ALL_YEARS,
   });
 }
 
@@ -62,10 +63,23 @@ export function baziYearFeatures(c: Case, shift: number, year: number): Features
   }
   for (const k of stemClash) if (branchClash.has(k)) add(`天剋地沖:${k}`);
   if (ln.daYun && ln.daYun.ganZhi === ln.ganZhi) add('歲運並臨');
+  // 流年十神（干、支本氣）與六親星：《子平真詮》論妻子——男以財為妻、官殺為子；女以官殺為夫、食傷為子
+  const dayStem = ch.pillars.find(p => p.key === 'day')!.stem;
+  const gz = ln.ganZhi;
+  const ss = [shiShen(dayStem, gz[0] as never), shiShen(dayStem, HIDDEN_STEMS[gz[1] as never][0])];
+  ss.forEach((x, i) => add(`流年${i ? '支' : '干'}十神:${x}`));
+  const male = c.gender === '男';
+  const spouse = male ? ['正財', '偏財'] : ['正官', '七殺'];
+  const child = male ? ['正官', '七殺'] : ['食神', '傷官'];
+  if (ss.some(x => spouse.includes(x))) add('流年見配偶星');
+  if (ss.some(x => child.includes(x))) add('流年見子女星');
   return f;
 }
 
-const eligible = (c: Case, event: string) => !!c.events[event] && c.date >= '1901-03-01';
+/** BAZI_ALL_YEARS=1：含 1901 年以前出生（引擎 allowAnyYear，只在回測用），快取另存 bazi-<event>-all.json */
+const ALL_YEARS = process.env.BAZI_ALL_YEARS === '1';
+const TAG = ALL_YEARS ? '-all' : '';
+const eligible = (c: Case, event: string) => !!c.events[event] && (ALL_YEARS || c.date >= '1901-03-01');
 
 export function extract(event: string): CacheRow[] {
   const cases = loadCases().filter(c => eligible(c, event));
@@ -79,12 +93,12 @@ export function extract(event: string): CacheRow[] {
     if (++n % 100 === 0) process.stderr.write(`  ${n}/${cases.length}\n`);
   }
   if (!existsSync(CACHE)) mkdirSync(CACHE, { recursive: true });
-  writeFileSync(`${CACHE}/bazi-${event}.json`, JSON.stringify(rows));
+  writeFileSync(`${CACHE}/bazi-${event}${TAG}.json`, JSON.stringify(rows));
   return rows;
 }
 
 function load(event: string): CacheRow[] {
-  const p = `${CACHE}/bazi-${event}.json`;
+  const p = `${CACHE}/bazi-${event}${TAG}.json`;
   return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : extract(event);
 }
 

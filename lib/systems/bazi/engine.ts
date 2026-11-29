@@ -39,6 +39,8 @@ export interface BaziInput {
   lateZishi?: LateZishi;
   /** 要看的流年（公曆年，以立春換年）；不給則不排流年 */
   liunianYear?: number;
+  /** 僅供回測：放寬 1901–2099 的年份限制（曆法庫本身支援更早年份）。使用者工具不設這個選項。 */
+  allowAnyYear?: boolean;
 }
 
 export type PillarKey = 'year' | 'month' | 'day' | 'hour';
@@ -204,7 +206,7 @@ export function computeBazi(input: BaziInput): BaziChart {
   if (!isValidGregorianDate(input.year, input.month, input.day)) {
     throw new RangeError(`公曆日期不存在：${input.year}-${input.month}-${input.day}`);
   }
-  if (input.year < 1901 || input.year > 2099) throw new RangeError(`年份應在 1901–2099 之間，收到 ${input.year}`);
+  if (!input.allowAnyYear && (input.year < 1901 || input.year > 2099)) throw new RangeError(`年份應在 1901–2099 之間，收到 ${input.year}`);
   if (input.clock && !(input.clock.hour >= 0 && input.clock.hour < 24 && input.clock.minute >= 0 && input.clock.minute < 60)) {
     throw new RangeError(`時間超出範圍：${input.clock.hour}:${input.clock.minute}`);
   }
