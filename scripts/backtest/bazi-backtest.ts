@@ -73,6 +73,18 @@ export function baziYearFeatures(c: Case, shift: number, year: number): Features
   const child = male ? ['正官', '七殺'] : ['食神', '傷官'];
   if (ss.some(x => spouse.includes(x))) add('流年見配偶星');
   if (ss.some(x => child.includes(x))) add('流年見子女星');
+  // 大運十神（干、支本氣）
+  if (ln.daYun) {
+    const dg = ln.daYun.ganZhi;
+    const ds = [shiShen(dayStem, dg[0] as never), shiShen(dayStem, HIDDEN_STEMS[dg[1] as never][0])];
+    const dSpouse = ds.some(x => spouse.includes(x)), dChild = ds.some(x => child.includes(x));
+    if (dSpouse) add('大運見配偶星');
+    if (dChild) add('大運見子女星');
+    if (dSpouse || ss.some(x => spouse.includes(x))) add('歲運見配偶星');
+    if (dChild || ss.some(x => child.includes(x))) add('歲運見子女星');
+    if (dChild && ss.some(x => child.includes(x))) add('歲運同見子女星');
+    if (dSpouse && ss.some(x => spouse.includes(x))) add('歲運同見配偶星');
+  }
   return f;
 }
 
