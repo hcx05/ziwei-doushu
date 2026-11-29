@@ -134,11 +134,16 @@ export interface Metrics { n: number; pct: number; top3: number; nullPct: number
 
 export function evaluate(rows: CacheRow[], rules: Rules): Metrics {
   const sc = makeScorer(rules.weights);
+  return evaluateWith(rows, f => sc(restrict(f, rules.palaces)));
+}
+
+/** 任意計分函式（每年的特徵 → 分數）的成績：真盤 vs 11 張錯時辰盤 */
+export function evaluateWith(rows: CacheRow[], score: (f: Features) => number): Metrics {
   const d: number[] = [], d3: number[] = [];
   let pct = 0, top3 = 0, nPct = 0, nTop3 = 0;
   for (const r of rows) {
     const ti = r.years.indexOf(r.truth);
-    const res = r.charts.map(ch => rankOf(ch.map(f => sc(restrict(f, rules.palaces))), ti));
+    const res = r.charts.map(ch => rankOf(ch.map(score), ti));
     const nul = res.slice(1);
     const np = nul.reduce((s, x) => s + x.pct, 0) / nul.length;
     const n3 = nul.reduce((s, x) => s + x.top3, 0) / nul.length;
