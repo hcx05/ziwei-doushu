@@ -18,6 +18,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { generateChart } from '../../lib/systems/ziwei/algorithm';
 import { formToBirthInfo } from '../../lib/systems/ziwei/share';
 import { solarToLunar } from '../../lib/systems/ziwei/liuyue';
+import { SI_HUA_TABLE } from '../../lib/systems/ziwei/constants';
+
+/**
+ * 四化表的流派變體：環境變數 ZIWEI_SIHUA_VARIANT，例 {"6":["太陽","武曲","天同","太陰"]}（庚年科忌互換）。
+ * 只改流年、大限四化用的表；快取檔名加上 ZIWEI_VARIANT_TAG，與預設口徑分開。
+ */
+const VARIANT = process.env.ZIWEI_SIHUA_VARIANT;
+if (VARIANT) Object.assign(SI_HUA_TABLE, JSON.parse(VARIANT));
+const TAG = process.env.ZIWEI_VARIANT_TAG ? `-${process.env.ZIWEI_VARIANT_TAG}` : '';
 import { parseBirthArgs } from '../skill/common';
 import { makeScorer, yearFeatures, type Features } from './ziwei-features';
 
@@ -87,7 +96,7 @@ export function extract(event: string, limit?: number): CacheRow[] {
     if (++n % 200 === 0) process.stderr.write(`  ${n}/${cases.length}\n`);
   }
   if (!existsSync(CACHE_DIR)) mkdirSync(CACHE_DIR, { recursive: true });
-  writeFileSync(`${CACHE_DIR}/ziwei-${event}.json`, JSON.stringify({ dict, rows: packed }));
+  writeFileSync(`${CACHE_DIR}/ziwei-${event}${TAG}.json`, JSON.stringify({ dict, rows: packed }));
   return unpack({ dict, rows: packed });
 }
 
@@ -98,7 +107,7 @@ function unpack(data: { dict: string[]; rows: PackedRow[] }): CacheRow[] {
 }
 
 export function loadCache(event: string): CacheRow[] {
-  const p = `${CACHE_DIR}/ziwei-${event}.json`;
+  const p = `${CACHE_DIR}/ziwei-${event}${TAG}.json`;
   return existsSync(p) ? unpack(JSON.parse(readFileSync(p, 'utf8'))) : extract(event);
 }
 
