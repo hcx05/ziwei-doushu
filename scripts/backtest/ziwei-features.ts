@@ -10,6 +10,7 @@
  */
 import { branchOfLayerPalace, branchOfStar, natalTransforms, yearContext, type YearContext } from '../../lib/systems/ziwei/layers';
 import type { SiHua, ZiweiChart } from '../../lib/systems/ziwei/types';
+import { LUCUN_TABLE } from '../../lib/systems/ziwei/constants';
 
 const SIHUA: SiHua[] = ['祿', '權', '科', '忌'];
 
@@ -23,6 +24,15 @@ export function xiaoXianBranch(chart: ZiweiChart, year: number): number {
   const age = year - chart.lunarInfo.lunarYear + 1;
   const step = chart.birthInfo.gender === 'male' ? age - 1 : -(age - 1);
   return (((start + step) % 12) + 12) % 12;
+}
+
+/**
+ * 流年羊陀（《全書》：「羊陀憑太歲以引行」「羊陀夾忌為敗局」）：依流年天干安流年祿存，
+ * 擎羊在祿存前一宮、陀羅在後一宮（與本命安法同，用引擎的祿存表）。ZIWEI_SHA=1 時加入特徵。
+ */
+const WITH_SHA = process.env.ZIWEI_SHA === '1';
+export function liuNianLuCun(year: number): number {
+  return LUCUN_TABLE[(((year - 4) % 10) + 10) % 10];
 }
 
 /** ZIWEI_XIAOXIAN=1 時加入小限層特徵（另存快取，避免影響既有規則的通配比對） */
@@ -63,6 +73,16 @@ export function yearFeatures(chart: ZiweiChart, year: number, palaces: string[])
     if (ctx.daXianBranch !== undefined && ctx.liuNianBranch === branchOfLayerPalace(ctx.daXianBranch, palace)) add(`流年命宮在大限${palace}`);
     if (natalP && ctx.daXianBranch === natalP.branch) add(`大限命宮在本命${palace}`);
     if (natalP && xx !== undefined && xx === natalP.branch) add(`小限命宮在本命${palace}`);
+    if (WITH_SHA) {
+      const lc = liuNianLuCun(year), yang = (lc + 1) % 12, tuo = (lc + 11) % 12;
+      // 夾忌：流年、大限、生年化忌落在流年祿存宮（被流年羊陀夾）
+      const jiInLc = sources.some(([, t]) => t && branchOfStar(chart, t['忌']) === lc);
+      for (const tg of targets) {
+        if (tg.branch === yang) add(`流年羊入${tg.layer}${palace}`);
+        if (tg.branch === tuo) add(`流年陀入${tg.layer}${palace}`);
+        if (jiInLc && tg.branch === lc) add(`羊陀夾忌在${tg.layer}${palace}`);
+      }
+    }
     // 流年地支沖目標宮（太歲沖）
     if (natalP && (ctx.liuNianBranch + 6) % 12 === natalP.branch) add(`流年太歲沖本命${palace}`);
   }
