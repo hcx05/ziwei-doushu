@@ -10,7 +10,7 @@
  */
 import { branchOfLayerPalace, branchOfStar, natalTransforms, yearContext, type YearContext } from '../../lib/systems/ziwei/layers';
 import type { SiHua, ZiweiChart } from '../../lib/systems/ziwei/types';
-import { LUCUN_TABLE } from '../../lib/systems/ziwei/constants';
+import { LUCUN_TABLE, TIANKUI_TABLE } from '../../lib/systems/ziwei/constants';
 
 const SIHUA: SiHua[] = ['祿', '權', '科', '忌'];
 
@@ -43,6 +43,9 @@ const WITH_LUAN = process.env.ZIWEI_LUAN === '1';
 export function liuNianHongLuan(yearBranch: number): number {
   return (((3 - yearBranch) % 12) + 12) % 12;
 }
+
+/** 流年天魁天鉞（《全書》〈安天魁天鉞訣〉，以流年天干代入；用引擎的魁鉞表）。ZIWEI_KUI=1 時加入特徵。 */
+const WITH_KUI = process.env.ZIWEI_KUI === '1';
 
 /** ZIWEI_XIAOXIAN=1 時加入小限層特徵（另存快取，避免影響既有規則的通配比對） */
 const WITH_XIAOXIAN = process.env.ZIWEI_XIAOXIAN === '1';
@@ -82,6 +85,13 @@ export function yearFeatures(chart: ZiweiChart, year: number, palaces: string[])
     if (ctx.daXianBranch !== undefined && ctx.liuNianBranch === branchOfLayerPalace(ctx.daXianBranch, palace)) add(`流年命宮在大限${palace}`);
     if (natalP && ctx.daXianBranch === natalP.branch) add(`大限命宮在本命${palace}`);
     if (natalP && xx !== undefined && xx === natalP.branch) add(`小限命宮在本命${palace}`);
+    if (WITH_KUI) {
+      const [kui, yue] = TIANKUI_TABLE[(((year - 4) % 10) + 10) % 10];
+      for (const tg of targets) {
+        if (tg.branch === kui) add(`流年魁入${tg.layer}${palace}`);
+        if (tg.branch === yue) add(`流年鉞入${tg.layer}${palace}`);
+      }
+    }
     if (WITH_LUAN) {
       const hl = liuNianHongLuan(ctx.liuNianBranch), tx = (hl + 6) % 12;
       for (const tg of targets) {
