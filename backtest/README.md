@@ -61,6 +61,14 @@ npx tsx scripts/backtest/ziwei-backtest.ts eval --rules backtest/rules/ziwei-dea
 npx tsx scripts/backtest/ziwei-backtest.ts features --event death --palaces 命宮,疾厄
 ```
 
+### 1b. 八字回測
+
+`scripts/backtest/bazi-backtest.ts`：方法同上。差別是對照盤改成**錯日期盤**（出生日期平移 ±3 到 ±28 天），因為八字的錯時辰盤只換時柱。流年以立春換年；引擎只支援 1901 年以後出生。
+
+```bash
+npx tsx scripts/backtest/bazi-backtest.ts try --event death --weights '{"歲運並臨":1}'
+```
+
 ### 2. Subagent 盲測（花模型費用）
 
 `scripts/backtest/blind.ts`，提示範本見 `BLIND-PROMPT.md`。
@@ -100,6 +108,7 @@ npx tsx scripts/backtest/blind.ts summary
 - 每輪做完立刻排下一輪：用 send_later 延遲 1 分鐘，排到本 session。
 - 另有每小時一次的排程任務當備援，萬一鏈斷了，最多一小時內會接上。
 - 使用者說「停」時，刪掉排程任務，也不再排下一輪。
+- **停止條件**：跑到第 25 輪為止。到時若沒有任何修改同時通過 train、valid、sealed，就自動停止，刪除排程並寫總結（使用者在第 19 輪後指示）。
 
 ## 已知限制
 
