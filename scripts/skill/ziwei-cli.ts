@@ -147,7 +147,11 @@ function cmdYears(args: Args) {
     const lifelong = yearHits(chart, yearContext(chart, from), palace).filter(isLifelong);
     console.log(`- 終身不變（生年四化對本命${palace}）：${lifelong.length ? lifelong.join('；') : '無'}；以下各年不再重複列出。`);
   }
+  // 大限、生年四化落在本命或大限這兩層：同一個大限內每年都一樣，分辨不了年份，只在進入該大限時列一次
+  const isDecadeFixed = (h: string) => /^(大限|生年)/.test(h) && /(入|沖)(本命|大限)/.test(h) && !isLifelong(h);
+  if (palace) console.log(`- 「本大限每年都有」的四化（大限、生年四化對本命或大限${palace}）同一個大限內年年相同，分辨不了是哪一年；挑年份要看各年列出的「涉及${palace}」。`);
   console.log('');
+  let lastDaXian: number | undefined;
   for (let y = from; y <= to; y++) {
     const ctx = yearContext(chart, y);
     console.log(`## ${y}（${ctx.liuNian.stemName}${BRANCHES[ctx.liuNianBranch]}年）虛歲 ${ctx.age}｜大限 ${ctx.daXianLabel}${ctx.daXianBranch !== undefined ? `（命宮在${BRANCHES[ctx.daXianBranch]}）` : ''}`);
@@ -155,7 +159,13 @@ function cmdYears(args: Args) {
     console.log(`- 流年四化：${transformsWithLayers(chart, ctx.liuNian.transforms, ctx.layers)}`);
     if (palace) {
       const hits = yearHits(chart, ctx, palace).filter(h => !isLifelong(h));
-      console.log(`- 涉及${palace}：${hits.length ? hits.join('；') : '無'}`);
+      if (ctx.daXianIndex !== lastDaXian) {
+        const fixed = hits.filter(isDecadeFixed);
+        console.log(`- 本大限每年都有：${fixed.length ? fixed.join('；') : '無'}`);
+        lastDaXian = ctx.daXianIndex;
+      }
+      const varying = hits.filter(h => !isDecadeFixed(h));
+      console.log(`- 涉及${palace}：${varying.length ? varying.join('；') : '無'}`);
     }
     console.log('');
   }

@@ -23,15 +23,26 @@ const EVENT_TEXT: Record<string, string> = {
 
 const h = (s: string) => createHash('sha256').update(s).digest('hex');
 
-/** 0 為真時辰；1–11 為平移 2k 小時的錯時辰 */
-function shiftOf(round: number, id: string): number {
-  const x = parseInt(h(`shift:${round}:${id}`).slice(0, 8), 16);
-  return x % 2 === 0 ? 0 : 1 + (x >> 1) % 11;
+/**
+ * 每題的時辰平移量：0 為真時辰；1–11 為平移 2k 小時的錯時辰。
+ * 第 4 輪起每輪剛好一半題目是對照（按雜湊排序取前一半），第 1–3 輪按雜湊奇偶，對照題數不固定。
+ */
+function shiftsFor(round: number, ids: string[]): Map<string, number> {
+  const x = (id: string) => parseInt(h(`shift:${round}:${id}`).slice(0, 8), 16);
+  const out = new Map<string, number>();
+  if (round <= 3) {
+    // 舊口徑原樣保留，才能重現當時的題目：第 1、2 輪用有號右移 >>（大於 2^31 時平移量可能為負或 0，0 即真時辰）
+    for (const id of ids) { const v = x(id); out.set(id, v % 2 === 0 ? 0 : 1 + (round <= 2 ? (v >> 1) % 11 : (v >>> 1) % 11)); }
+    return out;
+  }
+  const order = [...ids].sort((a, b) => x(a) - x(b));
+  order.forEach((id, i) => out.set(id, i < Math.floor(ids.length / 2) ? 1 + (x(id) >>> 1) % 11 : 0));
+  return out;
 }
 
 function shiftedTime(time: string, k: number): string {
   const [hh, mm] = time.split(':').map(Number);
-  return `${String((hh + 2 * k) % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  return `${String((((hh + 2 * k) % 24) + 24) % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
 function pick(round: number, event: string, n: number) {
@@ -48,6 +59,7 @@ function main() {
   const event = arg('event') ?? 'first_child';
   const n = Number(arg('n') ?? 6);
   const cases = pick(round, event, n);
+  const shifts = shiftsFor(round, cases.map(c => c.id));
   if (cmd === 'summary') {
     // 累計各輪：真時辰題 vs 錯時辰對照題的命中率（附 95% 區間，常態近似）
     const files = existsSync('backtest/runs') ? readdirSync('backtest/runs').filter(f => f.endsWith('.json')) : [];
@@ -69,7 +81,7 @@ function main() {
       const ys = windowFor(c, event, truth);
       const off = c.utc_offset >= 0 ? `+${c.utc_offset}` : String(c.utc_offset);
       console.log(`### 題 ${i + 1}`);
-      console.log(`出生：公曆 ${c.date} ${shiftedTime(c.time, shiftOf(round, c.id))}（UTC${off}，出生地經度 ${c.lon}），${c.gender}。`);
+      console.log(`出生：公曆 ${c.date} ${shiftedTime(c.time, shifts.get(c.id)!)}（UTC${off}，出生地經度 ${c.lon}），${c.gender}。`);
       console.log(`已知：此人在 ${ys[0]}–${ys[WINDOW - 1]} 年（農曆年）之間的某一年${EVENT_TEXT[event]}。\n`);
     });
   } else if (cmd === 'grade') {
@@ -77,7 +89,7 @@ function main() {
     const detail = cases.map((c, i) => {
       const truth = eventLunarYear(c.events[event]!);
       const cand = (answers[String(i + 1)] ?? []).slice(0, 3);
-      return { q: i + 1, id: c.id, control: shiftOf(round, c.id) !== 0, truth, candidates: cand, hit: cand.includes(truth) };
+      return { q: i + 1, id: c.id, control: shifts.get(c.id) !== 0, truth, candidates: cand, hit: cand.includes(truth) };
     });
     const real = detail.filter(d => !d.control), ctrl = detail.filter(d => d.control);
     const hit = real.filter(d => d.hit).length, ctrlHit = ctrl.filter(d => d.hit).length;

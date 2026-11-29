@@ -88,9 +88,14 @@ assert.ok(lr.stdout.includes('倪師口徑') && lr.stdout.includes('通行口徑
 const yrs = run('years', '--date', '1990-06-15', '--time', '10:30', '--gender', '女', '--from', '2026', '--to', '2028', '--palace', '婚姻');
 assert.equal(yrs.status, 0, yrs.stderr);
 for (const must of ['## 2026（丙午年）虛歲 37｜大限 36–45歲（命宮在戌）', '涉及夫妻：流年化祿天同入本命夫妻；流年化忌廉貞入大限夫妻',
-  '終身不變（生年四化對本命夫妻）：生年化忌天同入本命夫妻', '## 2028（戊申年）']) {
+  '終身不變（生年四化對本命夫妻）：生年化忌天同入本命夫妻', '## 2028（戊申年）',
+  '本大限每年都有：大限化祿天同入本命夫妻；大限化忌廉貞入大限夫妻']) {
+
   assert.ok(yrs.stdout.includes(must), `years 輸出缺少「${must}」`);
 }
+// 同一大限內年年相同的項目只列一次，不混進各年的「涉及」行
+assert.equal(yrs.stdout.split('本大限每年都有').length - 1, 1, '同一大限只列一次「本大限每年都有」');
+assert.ok(!/涉及夫妻：[^\n]*大限化祿天同入本命夫妻/.test(yrs.stdout), '大限四化對本命宮不應出現在各年的「涉及」行');
 assert.equal(run('years', '--date', '1990-06-15', '--time', '10:30', '--gender', '女', '--palace', '不存在').status, 2);
 assert.ok(ly.stdout.includes('流月命宮：') && ly.stdout.includes('／流月命宮；主星'), '流月輸出要帶各層宮名');
 
