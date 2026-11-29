@@ -13,7 +13,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { eventLunarYear, loadCases, windowFor, WINDOW } from './ziwei-backtest';
+import { eventLunarYear, loadCases, windowFor, WINDOW, type Case } from './ziwei-backtest';
 
 const EVENT_TEXT: Record<string, string> = {
   first_child: '有了第一個孩子（第一個孩子出生）',
@@ -45,6 +45,15 @@ function shiftedTime(time: string, k: number): string {
   return `${String((((hh + 2 * k) % 24) + 24) % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+/**
+ * 事後發現事件資料有誤的題目（例如 Wikidata 另有更早的婚姻）：不計入累計，原始評分檔保留不動。
+ * 格式：{ "事件": { "id": "原因" } }
+ */
+function excluded(): Record<string, Record<string, string>> {
+  const p = 'backtest/runs/excluded.json';
+  return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {};
+}
+
 /** 前幾回出過的個案（第 5 回起不再重複出題） */
 function usedIds(round: number, event: string): Set<string> {
   const used = new Set<string>();
@@ -57,10 +66,18 @@ function usedIds(round: number, event: string): Set<string> {
   return used;
 }
 
+/**
+ * 題目的事件日期。第 11 輪起 marriage_check.py 把存疑的結婚日期移到 dropped；
+ * 第 10 輪以前出題時這些還在，照舊納入，舊題才能原樣重現（累計時由 excluded.json 剔除）。
+ */
+function eventDate(c: Case, event: string, round: number): string | undefined {
+  return c.events[event] ?? (round <= 10 ? c.dropped?.[event]?.date : undefined);
+}
+
 function pick(round: number, event: string, n: number) {
   const used = usedIds(round, event);
   return loadCases()
-    .filter(c => c.split === 'valid' && c.events[event] && !used.has(c.id))
+    .filter(c => c.split === 'valid' && eventDate(c, event, round) && !used.has(c.id))
     .sort((a, b) => h(`${round}:${a.id}`).localeCompare(h(`${round}:${b.id}`)))
     .slice(0, n);
 }
@@ -77,10 +94,16 @@ function main() {
     // 累計各輪：真時辰題 vs 錯時辰對照題的命中率（附 95% 區間，常態近似）
     const files = existsSync('backtest/runs') ? readdirSync('backtest/runs').filter(f => f.endsWith('.json')) : [];
     const acc: Record<string, { rn: number; rh: number; cn: number; ch: number; rounds: number }> = {};
+    const excl = excluded();
     for (const f of files) {
       const r = JSON.parse(readFileSync(`backtest/runs/${f}`, 'utf8'));
+      if (!r.detail) continue;
       const a = (acc[r.event] ??= { rn: 0, rh: 0, cn: 0, ch: 0, rounds: 0 });
-      a.rn += r.real.n; a.rh += r.real.hits; a.cn += r.control.n; a.ch += r.control.hits; a.rounds++;
+      for (const d of r.detail) {
+        if (excl[r.event]?.[d.id]) continue;
+        if (d.control) { a.cn++; if (d.hit) a.ch++; } else { a.rn++; if (d.hit) a.rh++; }
+      }
+      a.rounds++;
     }
     const ci = (k: number, n: number) => { const p = k / n; const e = 1.96 * Math.sqrt(p * (1 - p) / n); return `${(p * 100).toFixed(0)}%（${Math.max(0, (p - e) * 100).toFixed(0)}–${Math.min(100, (p + e) * 100).toFixed(0)}%）`; };
     for (const [ev, a] of Object.entries(acc)) {
@@ -90,7 +113,7 @@ function main() {
   }
   if (cmd === 'make') {
     cases.forEach((c, i) => {
-      const truth = eventLunarYear(c.events[event]!);
+      const truth = eventLunarYear(eventDate(c, event, round)!);
       const ys = windowFor(c, event, truth);
       const off = c.utc_offset >= 0 ? `+${c.utc_offset}` : String(c.utc_offset);
       console.log(`### 題 ${i + 1}`);
@@ -100,7 +123,7 @@ function main() {
   } else if (cmd === 'grade') {
     const answers: Record<string, number[]> = JSON.parse(readFileSync(arg('answers')!, 'utf8'));
     const detail = cases.map((c, i) => {
-      const truth = eventLunarYear(c.events[event]!);
+      const truth = eventLunarYear(eventDate(c, event, round)!);
       const cand = (answers[String(i + 1)] ?? []).slice(0, 3);
       return { q: i + 1, id: c.id, control: shifts.get(c.id) !== 0, truth, candidates: cand, hit: cand.includes(truth) };
     });

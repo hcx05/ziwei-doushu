@@ -33,6 +33,8 @@ import { makeScorer, yearFeatures, type Features } from './ziwei-features';
 export interface Case {
   id: string; name: string; date: string; time: string; utc_offset: number; lon: number; gender: '男' | '女';
   events: Partial<Record<string, string>>; split: 'train' | 'valid' | 'sealed';
+  /** 存疑而移出的事件（marriage_check.py），不用於回測 */
+  dropped?: Partial<Record<string, { date: string; why: string }>>;
 }
 export interface Rules { event: string; palaces: string[]; weights: Record<string, number>; note?: string }
 

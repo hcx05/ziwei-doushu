@@ -9452,10 +9452,15 @@
 "place": "BRAKE",
 "gender": "男",
 "events": {
-"death": "1954-08-20",
-"first_marriage": "1917-04-25"
+"death": "1954-08-20"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_marriage": {
+"date": "1917-04-25",
+"why": "另有配偶聲明沒有結婚日期"
+}
+}
 },
 {
 "id": "Q18222780",
@@ -13541,10 +13546,15 @@
 "gender": "男",
 "events": {
 "death": "1980-09-08",
-"first_child": "1944-05-17",
-"first_marriage": "1943-02-27"
+"first_child": "1944-05-17"
 },
-"split": "valid"
+"split": "valid",
+"dropped": {
+"first_marriage": {
+"date": "1943-02-27",
+"why": "另有更早的婚姻（年級精度）：1937"
+}
+}
 },
 {
 "id": "Q2280136",
@@ -31936,10 +31946,15 @@
 "place": "NEUILLY",
 "gender": "男",
 "events": {
-"death": "1936-09-16",
-"first_marriage": "1896-11-18"
+"death": "1936-09-16"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_marriage": {
+"date": "1896-11-18",
+"why": "另有配偶聲明沒有結婚日期"
+}
+}
 },
 {
 "id": "Q463800",
@@ -33255,10 +33270,15 @@
 "place": "AVENAY",
 "gender": "男",
 "events": {
-"death": "1903-03-05",
-"first_marriage": "1891-09-10"
+"death": "1903-03-05"
 },
-"split": "train"
+"split": "train",
+"dropped": {
+"first_marriage": {
+"date": "1891-09-10",
+"why": "另有配偶聲明沒有結婚日期"
+}
+}
 },
 {
 "id": "Q516285",
@@ -34536,10 +34556,15 @@
 "place": "BOURG",
 "gender": "男",
 "events": {
-"death": "1875-03-27",
-"first_marriage": "1852-07-21"
+"death": "1875-03-27"
 },
-"split": "valid"
+"split": "valid",
+"dropped": {
+"first_marriage": {
+"date": "1852-07-21",
+"why": "另有更早的婚姻（年級精度）：1834"
+}
+}
 },
 {
 "id": "Q551744",

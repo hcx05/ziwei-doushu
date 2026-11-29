@@ -6,8 +6,8 @@
 
 `cases.json`：2,806 位歷史人物，包括出生時刻（含時區、經度）、性別和事件日期。
 - 出生資料：Gauquelin 檔案（法、義、比、德等國的戶籍出生登記，分鐘級），經 [g5](https://github.com/tig12/g5) 整理，GPL-3.0。
-- 事件日期：Wikidata（CC0），包括死亡日（日級）、第一個孩子的出生日（日級）、第一次結婚日（月級以上）。
-- 件數：死亡 2,767、第一個孩子 292、第一次結婚 53。以男性、19 至 20 世紀歐洲人為主。
+- 事件日期：Wikidata（CC0），包括死亡日（日級）、第一個孩子的出生日（日級）、第一次結婚日（月級以上，且所有配偶聲明都有日期）。
+- 件數：死亡 2,767、第一個孩子 292、第一次結婚 48。以男性、19 至 20 世紀歐洲人為主。
 - 分組以 Wikidata ID 雜湊固定：
   - `train`（50%）：挑規則用。
   - `valid`（30%）：驗收修改、出盲測題用。
@@ -26,6 +26,12 @@ python3 scripts/backtest/wd_fetch.py g5.json wd.json
 ```bash
 python3 scripts/backtest/combine.py g5.json wd.json backtest/cases.json
 ```
+
+```bash
+python3 scripts/backtest/marriage_check.py backtest/cases.json
+```
+
+最後一步收緊「第一次結婚」：只要另有沒日期的配偶聲明，或有更早的婚姻，就移到 `dropped`，不用於回測。
 
 ## 兩層測試
 
@@ -93,7 +99,7 @@ npx tsx scripts/backtest/blind.ts summary
 
 ## 已知限制
 
-- 樣本以 19 至 20 世紀歐洲男性為主；結婚只有 53 件，第一個孩子只有 292 件。Wikidata 收錄的「第一個孩子」不一定是真的第一個。
+- 樣本以 19 至 20 世紀歐洲男性為主；結婚只有 48 件，第一個孩子只有 292 件。Wikidata 收錄的「第一個孩子」不一定是真的第一個。
 - 盲測每輪只有 8 題，要累積很多輪才看得出差別；每輪的命中率波動很大，不能單看一輪。
 - subagent 看得到倉庫，「不讀 `backtest/`」靠指示約束。
 - 反覆用 `valid` 驗收，久了也會對它過度擬合，所以另留 `sealed` 只看不挑。
