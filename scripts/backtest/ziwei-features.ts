@@ -35,6 +35,15 @@ export function liuNianLuCun(year: number): number {
   return LUCUN_TABLE[(((year - 4) % 10) + 10) % 10];
 }
 
+/**
+ * 流年紅鸞天喜（《全書》〈安紅鸞天喜訣〉：「卯上起子逆數之，數到當生太歲支，坐守此宮紅鸞位，對宮天喜不差移」），
+ * 以流年地支代入太歲支。ZIWEI_LUAN=1 時加入特徵。
+ */
+const WITH_LUAN = process.env.ZIWEI_LUAN === '1';
+export function liuNianHongLuan(yearBranch: number): number {
+  return (((3 - yearBranch) % 12) + 12) % 12;
+}
+
 /** ZIWEI_XIAOXIAN=1 時加入小限層特徵（另存快取，避免影響既有規則的通配比對） */
 const WITH_XIAOXIAN = process.env.ZIWEI_XIAOXIAN === '1';
 
@@ -73,6 +82,13 @@ export function yearFeatures(chart: ZiweiChart, year: number, palaces: string[])
     if (ctx.daXianBranch !== undefined && ctx.liuNianBranch === branchOfLayerPalace(ctx.daXianBranch, palace)) add(`流年命宮在大限${palace}`);
     if (natalP && ctx.daXianBranch === natalP.branch) add(`大限命宮在本命${palace}`);
     if (natalP && xx !== undefined && xx === natalP.branch) add(`小限命宮在本命${palace}`);
+    if (WITH_LUAN) {
+      const hl = liuNianHongLuan(ctx.liuNianBranch), tx = (hl + 6) % 12;
+      for (const tg of targets) {
+        if (tg.branch === hl) add(`流年紅鸞入${tg.layer}${palace}`);
+        if (tg.branch === tx) add(`流年天喜入${tg.layer}${palace}`);
+      }
+    }
     if (WITH_SHA) {
       const lc = liuNianLuCun(year), yang = (lc + 1) % 12, tuo = (lc + 11) % 12;
       // 夾忌：流年、大限、生年化忌落在流年祿存宮（被流年羊陀夾）
